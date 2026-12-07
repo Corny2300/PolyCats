@@ -1,18 +1,4 @@
-"""Annotate BoardGameGeek descriptions with one local LLM via Ollama.
-
-Usage:
-    .venv/bin/python annotate.py                      # all games, default model
-    .venv/bin/python annotate.py --model qwen3:14b    # pick another model
-    .venv/bin/python annotate.py --limit 5            # quick test on 5 games
-    .venv/bin/python annotate.py --dry-run --limit 1  # print the prompt, no model call
-
-Reads games_to_annotate.xlsx and writes games_annotated.xlsx (same columns, filled in).
-On the HPC see annotate_job.sh: --outdir, --resume-from, --shard and --workers let several
-GPU jobs split the games, each saving its own games_annotated.xlsx; merge_job.sh joins them.
-No log is kept. Progress is saved to games_annotated.xlsx every --save-every games and when
-the run stops, and a new run reuses every label already in games_annotated.xlsx (matched by
-BGGId), so a stopped run simply resumes. Use --fresh to ignore existing labels.
-"""
+"""Annotate BoardGameGeek descriptions with one local LLM via Ollama. Reads games_to_annotate.xlsx and writes games_annotated.xlsx (same columns, filled in). """
 
 import argparse
 import json
@@ -31,11 +17,11 @@ import openpyxl
 HERE = Path(__file__).parent
 INPUT = HERE / "games_to_annotate.xlsx"
 OUTPUT = HERE / "games_annotated.xlsx"
-# On the HPC the job script sets OLLAMA_HOST to a free port (e.g. 127.0.0.1:41873).
+# On the HPC the job script sets OLLAMA_HOST to a free port
 _host = os.environ.get("OLLAMA_HOST", "127.0.0.1:11434")
 OLLAMA_URL = (_host if _host.startswith("http") else f"http://{_host}") + "/api/chat"
 DEFAULT_MODEL = os.environ.get("ANNOTATE_MODEL", "gemma4:26b-a4b-it-qat")
-NUM_CTX = 8192   # tokens the model can see + write; raised with --num-ctx (thinking needs more)
+NUM_CTX = 8192 # tokens the model can see + write; raised with --num-ctx (thinking needs more)
 
 BINARY = ["IsCoherent", "ClearObjective", "ClearWin", "MultipInteract"]
 LABELS = BINARY + ["Confidence"]
@@ -218,13 +204,13 @@ def name_variants(name: str) -> list:
     """Forms of the title that descriptions commonly use, longest first."""
     name = str(name).strip()
     v = {name}
-    v.add(re.sub(r"\s*\([^)]*\)", "", name).strip())          # "Odin's Ravens (Second Edition)" -> "Odin's Ravens"
+    v.add(re.sub(r"\s*\([^)]*\)", "", name).strip()) # "Odin's Ravens (Second Edition)" -> "Odin's Ravens"
     for x in list(v):
-        v.add(re.sub(r"\s*:\s*", " ", x))                      # "Machi Koro: Legacy" -> "Machi Koro Legacy"
-        v.add(x.replace("&", "and"))                           # "David & Goliath" -> "David and Goliath"
+        v.add(re.sub(r"\s*:\s*", " ", x)) # "Machi Koro: Legacy" -> "Machi Koro Legacy"
+        v.add(x.replace("&", "and")) # "David & Goliath" -> "David and Goliath"
         if ":" in x:
-            prefix = x.split(":")[0].strip()                   # "Machi Koro: Legacy" -> "Machi Koro"
-            if len(prefix.split()) >= 2:                       # one-word prefixes ("Samurai") are too generic
+            prefix = x.split(":")[0].strip() # "Machi Koro: Legacy" -> "Machi Koro"
+            if len(prefix.split()) >= 2: # one-word prefixes ("Samurai") are too generic
                 v.add(prefix)
     return sorted((x for x in v if x), key=len, reverse=True)
 
@@ -247,7 +233,7 @@ def mask_name(text: str, name: str) -> str:
 
 
 def clean(text: str) -> str:
-    text = re.sub(r"&#?\w+;", " ", text)          # stray HTML entities
+    text = re.sub(r"&#?\w+;", " ", text)
     text = re.sub(r"[ \t]+", " ", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
@@ -344,7 +330,7 @@ def call_ollama(model: str, messages: list, think: bool) -> dict:
         "format": response_schema(),
         "stream": False,
         "options": {"temperature": 0, "seed": 42, "num_ctx": NUM_CTX},
-        "keep_alive": "30m",  # keep the model in GPU memory between games
+        "keep_alive": "30m", # keep the model in GPU memory between games
     }
     if think is not None:
         payload["think"] = think
@@ -411,7 +397,7 @@ def shard_of(bgg_id, n: int) -> int:
 def save(wb):
     tmp = OUTPUT.with_name(OUTPUT.stem + ".tmp.xlsx")
     wb.save(tmp)
-    tmp.replace(OUTPUT)   # write then rename, so stopping mid-save never corrupts the file
+    tmp.replace(OUTPUT) # write then rename, so stopping mid-save never corrupts the file
 
 
 def main():
@@ -484,20 +470,20 @@ def main():
                 print(f"--- {m['role']} ---\n{m['content']}\n")
         return
 
-    jobs = [(r, *prepare(r)) for r in rows]   # read the sheet here, not in the worker threads
+    jobs = [(r, *prepare(r)) for r in rows] # read the sheet here, not in the worker threads
 
     def work(r, name, desc):
-        if not desc:   # empty description: rated as unreadable, no model call
+        if not desc: # empty description: rated as unreadable, no model call
             return r, name, {"IsCoherent": 0, "ClearObjective": 0, "ClearWin": 0,
                              "MultipInteract": 0, "Confidence": 1}, None
         try:
             labels = annotate(args.model, desc, think)["labels"]
-        except Exception as e:   # bad answers, timeouts, lost connection: left empty, retried next run
+        except Exception as e: # bad answers, timeouts, lost connection: left empty, retried next run
             return r, name, None, e
-        time.sleep(args.pause)  # let the GPU cool down a little between games
+        time.sleep(args.pause) # let the GPU cool down a little between games
         return r, name, labels, None
 
-    def stop(signum, frame):   # SLURM sends SIGTERM at the time limit: save, then stop
+    def stop(signum, frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, stop)
 
@@ -510,22 +496,22 @@ def main():
             if labels is None:
                 print(f"[{n}/{len(rows)}] {name}: skipped ({err})", flush=True)
                 continue
-            for k, v in labels.items():   # only this thread writes to the sheet
+            for k, v in labels.items():
                 ws.cell(r, col[k]).value = v
             print(f"[{n}/{len(rows)}] {name}: {labels}", flush=True)
             if n % args.save_every == 0:
                 save(wb)
     finally:
         for f in futures:
-            f.cancel()   # games not started yet
+            f.cancel()
         pool.shutdown(wait=False)
-        save(wb)   # also runs on Ctrl+C, a crash or the job's time limit, so finished games are kept
+        save(wb)
         print(f"\nSaved {OUTPUT} (model: {args.model})", flush=True)
 
 
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except KeyboardInterrupt:   # stopped (Ctrl+C or SLURM time limit); progress was already saved
+    except KeyboardInterrupt:
         print("Stopped early; finished games are saved. Submit again to continue.", flush=True)
         sys.exit(130)

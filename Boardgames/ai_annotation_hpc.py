@@ -20,7 +20,7 @@ OUTPUT = HERE / "games_annotated.xlsx"
 # On the HPC the job script sets OLLAMA_HOST to a free port
 _host = os.environ.get("OLLAMA_HOST", "127.0.0.1:11434")
 OLLAMA_URL = (_host if _host.startswith("http") else f"http://{_host}") + "/api/chat"
-DEFAULT_MODEL = os.environ.get("ANNOTATE_MODEL", "gemma4:26b-a4b-it-qat")
+DEFAULT_MODEL = os.environ.get("ANNOTATE_MODEL", "qwen3.6:27b")
 NUM_CTX = 8192 # tokens the model can see + write; raised with --num-ctx (thinking needs more)
 
 BINARY = ["IsCoherent", "ClearObjective", "ClearWin", "MultipInteract"]

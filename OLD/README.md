@@ -1,2 +1,0 @@
-# PolyCats
-hey

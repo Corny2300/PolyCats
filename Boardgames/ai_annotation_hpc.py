@@ -120,7 +120,6 @@ Binary labels must be exactly 0 or 1. Confidence must be exactly 1, 2 or 3."""
 CHECKS = ["about_clear", "turn_actions_explained", "end_or_win_explained", "win_exact",
           "important_unclear"]
 
-# Worked examples: first two from the annotation guide (team majority label, converted to 1/0).
 FEW_SHOT = [
     (
         "[GAME] is a co-operative game about climate action. Each player controls a world power, "
@@ -166,35 +165,37 @@ FEW_SHOT = [
             "Confidence": "Evidence: setting, card-based turns and initiative are explained. Check: how to play is clear, but what you ultimately aim for is not, so somewhat unclear.",
         },
     ),
-    # Invented examples (not from the dataset) showing vague/marketing descriptions that score low.
     (
-        "From the publisher's website:\n\n"
-        "The year is 2340. Humanity has reached the outer moons, and rival corporations race to "
-        "claim them! Excitement and danger await in this epic game of exploration. Players launch "
-        "expeditions, race each other to the richest moons and sabotage rival fleets. Which "
-        "corporation will dominate the frontier? Only the boldest will prevail with enough colonies, "
-        "resources and technology.\n\n"
-        "For 2-4 players, about 90 minutes.",
-        {"IsCoherent": 1, "ClearObjective": 1, "ClearWin": 0, "MultipInteract": 1, "Confidence": 2},
+        "The most common rule set in games sold commercially as Mancala is for this game of [GAME]. "
+        "Mancala is actually a whole family of games. [GAME] was invented in 1940 by an American, "
+        "William Champion Jr.. He started selling the game in 1944, patented the rules in the 1950's, "
+        "and founded the [GAME] Game Co. in 1958.\n\n"
+        "The game is played on a board of two rows, each consisting of six round pits. The rows have a "
+        "large store at either end called the [GAME]. A player owns the six pits closest to them and the "
+        "[GAME] on their right side.\n\n"
+        "The game is started with four (4) seeds in each pit. A player takes all the seeds from one of "
+        "their pits, and then they are distributed one by one, counterclockwise, in the pits and the "
+        "player's own [GAME], but not into the opponent's store ([GAME]). If the last seed is dropped into "
+        "an opponent's pit or a non-empty pit of the player, the move ends without anything being "
+        "captured. If the last seed falls into the player's [GAME], they must move again. If the last seed "
+        "is put into an empty pit owned by the player, they capture all contents of the opposite pit "
+        "together with the capturing piece and puts them in their [GAME]. If the opposite pit is empty, "
+        "nothing is captured. A capture ends the move.\n\n"
+        "The game ends when one player no longer has any seeds in any of their holes. The remaining "
+        "pieces are captured by their adversary. The player who has captured the most pieces is declared "
+        "the winner.\n\n"
+        "Variants:\n\n"
+        "Beginners may start with 3 seeds in each pit, but the game can also be played with 5 or 6 seeds "
+        "in each pit. William Champion Jr. recommended the expert game with 6 in each pit.\n\n"
+        "In the Philippines Version (called Sungka locally) the game is often played with small shells, "
+        "there are 7 pits on each side as well as the Home and the game is started with 7 shells in each pit.",
+        {"IsCoherent": 0, "ClearObjective": 0, "ClearWin": 1, "MultipInteract": 1, "Confidence": 3},
         {
-            "IsCoherent": "Evidence: short promotional sentences without errors. Check: readable.",
-            "ClearObjective": "Evidence: 'rival corporations race to claim them', 'race each other to the richest moons'. Check: players try to claim moons for their corporation.",
-            "ClearWin": "Evidence: 'Which corporation will dominate the frontier? Only the boldest will prevail with enough colonies, resources and technology.' Check: vague and thematic; it does not say what is counted or what ends the game.",
-            "MultipInteract": "Evidence: 'race each other', 'sabotage rival fleets'. Check: players compete and attack each other.",
-            "Confidence": "Evidence: theme, 'launch expeditions', player count and duration. Check: rough activities are clear, but what a turn looks like and how the game ends are not.",
-        },
-    ),
-    (
-        "A new take on the classic game Sorry with a pirate theme! Now with beautiful new artwork and "
-        "sturdy wooden pieces. [GAME] includes 1 board, 16 pawns, 45 cards and a full-colour rulebook. "
-        "Great fun for the whole family, ages 6 and up.",
-        {"IsCoherent": 1, "ClearObjective": 0, "ClearWin": 0, "MultipInteract": 0, "Confidence": 1},
-        {
-            "IsCoherent": "Evidence: three short grammatical sentences. Check: readable.",
-            "ClearObjective": "Evidence: 'A new take on the classic game Sorry'. Check: only refers to another game; using outside knowledge of Sorry is not allowed, so the goal is not stated.",
-            "ClearWin": "Evidence: none. Check: no win or loss condition.",
-            "MultipInteract": "Evidence: none. Check: nothing about how players interact.",
-            "Confidence": "Evidence: theme, artwork, components, age. Check: without knowing Sorry, a reader cannot tell what is done in the game.",
+            "IsCoherent": "Evidence: 'Jr..', 'they capture ... and puts them', 'holes' used next to 'pits', 'the Home' never introduced, run-on last sentence 'small shells, there are 7 pits'. Check: the rules can be followed, but the text has grammar errors and inconsistent terms, so it is not mostly grammatically correct and easily readable.",
+            "ClearObjective": "Evidence: none stated as a goal; the text describes sowing seeds, extra moves and captures, and at the end 'The player who has captured the most pieces is declared the winner'. Check: the text explains the moves and the end rule, but never says what players are trying to achieve during play, so no objective is stated.",
+            "ClearWin": "Evidence: 'The game ends when one player no longer has any seeds in any of their holes', 'The player who has captured the most pieces is declared the winner'. Check: exact end condition and a measurable win rule; a reader could tell who won.",
+            "MultipInteract": "Evidence: 'they capture all contents of the opposite pit', 'not into the opponent's store', 'The remaining pieces are captured by their adversary'. Check: players compete and capture seeds from each other's side.",
+            "Confidence": "Evidence: board and setup, a full description of a move (sowing, extra turn, capture), end condition and winner. Check: the setting, what a player does on a turn and how the game is won are all explained in the text; nothing needed to play is left out.",
         },
     ),
 ]
@@ -260,14 +261,12 @@ def response_schema() -> dict:
 
 # Checklist answers for the worked examples, in the same order as FEW_SHOT.
 FEW_SHOT_CHECKLISTS = [
-    # Daybreak: everything explained, exact win/loss
+    # Daybreak
     {"about_clear": 1, "turn_actions_explained": 1, "end_or_win_explained": 1, "win_exact": 1, "important_unclear": 0},
-    # Gloomhaven: turn explained, but no goal or win condition
+    # Gloomhaven
     {"about_clear": 1, "turn_actions_explained": 1, "end_or_win_explained": 0, "win_exact": 0, "important_unclear": 1},
-    # Space promo: theme only, vague win
-    {"about_clear": 1, "turn_actions_explained": 0, "end_or_win_explained": 0, "win_exact": 0, "important_unclear": 1},
-    # "New take on Sorry": nothing explained
-    {"about_clear": 0, "turn_actions_explained": 0, "end_or_win_explained": 0, "win_exact": 0, "important_unclear": 1},
+    # Kalah
+    {"about_clear": 1, "turn_actions_explained": 1, "end_or_win_explained": 1, "win_exact": 1, "important_unclear": 0},
 ]
 
 
